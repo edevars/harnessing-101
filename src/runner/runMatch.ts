@@ -1,4 +1,4 @@
-import type { Action, Bot, GameEvent, GameMap, Replay, Rng } from '../contract';
+import type { Action, Bot, BotView, GameEvent, GameMap, Replay, Rng } from '../contract';
 import { parseAction } from '../engine/action';
 import { createState } from '../engine/state';
 import { step } from '../engine/step';
@@ -6,13 +6,13 @@ import { viewFor } from '../engine/view';
 import { arena20 } from '../maps/arena-20';
 import { createRng } from '../rng';
 
-interface Decision {
+export interface Decision {
   action: Action;
   error?: string;
 }
 
 /** Asks a bot for its action. A throw or an invalid answer becomes an error, never a crash. */
-function decide(bot: Bot, view: Parameters<Bot['act']>[0], rng: Rng): Decision {
+export function decide(bot: Bot, view: BotView, rng: Rng): Decision {
   try {
     const action = parseAction(bot.act(view, rng));
     if (action === null) return { action: { type: 'wait' }, error: 'Invalid action' };

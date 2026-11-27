@@ -35,3 +35,11 @@ npm test
 npm run typecheck
 npm run lint
 ```
+
+## Play against the bots
+
+```sh
+npm run play
+```
+
+You drive one tank with the keyboard (↑/W move, ←/→ or A/D turn, Space wait, R restart); the others are bots. The game advances one turn each time you press a key. Options go in the URL, e.g. `/play.html?bots=hunter,wanderer,hunter&you=1&seed=7`.
