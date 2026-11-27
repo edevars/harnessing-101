@@ -1,5 +1,5 @@
 import type { Facing, Position, Projectile, Tank } from '../contract';
-import type { Frame } from './frames';
+import type { Frame } from './frame';
 
 /**
  * Smooth motion between two frames. The game itself only knows whole cells; this is

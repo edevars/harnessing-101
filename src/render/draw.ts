@@ -1,5 +1,5 @@
 import type { GameMap } from '../contract';
-import type { Frame } from './frames';
+import type { Frame } from './frame';
 import { projectilePoint, tankPose } from './motion';
 import { tankColor, theme } from './theme';
 

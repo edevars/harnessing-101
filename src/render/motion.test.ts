@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Projectile, Tank } from '../contract';
-import type { Frame } from './frames';
+import type { Frame } from './frame';
 import { lerpAngle, projectilePoint, tankPose } from './motion';
 
 const tank = (x: number, y: number, facing: Tank['facing']): Tank => ({

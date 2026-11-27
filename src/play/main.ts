@@ -2,7 +2,7 @@ import { bots as registry } from '../../bots';
 import { DEFAULT_MAP, maps } from '../maps';
 import type { Action, Bot } from '../contract';
 import { canvasSize, drawFrame } from '../render/draw';
-import type { Frame } from '../render/frames';
+import type { Frame } from '../render/frame';
 import { tankColor } from '../render/theme';
 import { createSession, type Session } from './session';
 
