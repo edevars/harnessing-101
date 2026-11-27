@@ -23,16 +23,31 @@ let frames: Frame[] = [];
 let index = 0;
 let timer: number | undefined;
 
-function show(): void {
+/** Set while sliding from one frame to the next during playback. */
+let slide: { from: Frame; startedAt: number } | undefined;
+
+function paint(): void {
   const frame = frames[index];
   if (!frame) return;
-  drawFrame(ctx as CanvasRenderingContext2D, replay.map, frame);
+  const t = slide ? Math.min((performance.now() - slide.startedAt) / stepDuration(), 1) : 1;
+  drawFrame(ctx as CanvasRenderingContext2D, replay.map, frame, slide?.from, t);
+}
+
+function stepDuration(): number {
+  return theme.turnDurationMs / Number(speedSelect.value);
+}
+
+function show(): void {
+  paint();
+  const frame = frames[index];
+  if (!frame) return;
   scrub.value = String(index);
   const errors = frame.events.filter((e) => e.type === 'BotErrored').length;
   status.textContent = `seed ${replay.seed} · turn ${frame.turn}/${frames.length - 1}${errors ? ` · ${errors} bot error(s)` : ''}`;
 }
 
-function go(next: number): void {
+function go(next: number, animated = false): void {
+  slide = animated && frames[index] ? { from: frames[index] as Frame, startedAt: performance.now() } : undefined;
   index = Math.min(Math.max(next, 0), frames.length - 1);
   if (index === frames.length - 1) pause();
   show();
@@ -40,8 +55,8 @@ function go(next: number): void {
 
 function tick(): void {
   if (index >= frames.length - 1) return pause();
-  go(index + 1);
-  if (timer !== undefined) timer = window.setTimeout(tick, theme.turnDurationMs / Number(speedSelect.value));
+  go(index + 1, true);
+  if (timer !== undefined) timer = window.setTimeout(tick, stepDuration());
 }
 
 function play(): void {
@@ -78,4 +93,10 @@ element<HTMLInputElement>('file').onchange = async (event) => {
   if (file) load(JSON.parse(await file.text()) as Replay);
 };
 
+function animate(): void {
+  if (slide) paint();
+  requestAnimationFrame(animate);
+}
+
 load(replay);
+animate();

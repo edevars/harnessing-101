@@ -1,7 +1,7 @@
 /** Everything visual lives here: palette, sizes and styles. Tuned for projectors. */
 
 export const theme = {
-  cellSize: 36,
+  cellSize: 28,
 
   colors: {
     background: '#0b0f14',
@@ -36,7 +36,7 @@ export const theme = {
   banner: { font: 'bold 40px system-ui, sans-serif', background: 'rgba(11, 15, 20, 0.82)' },
 
   /** Base time per tick when playing a replay at 1x speed. */
-  turnDurationMs: 250,
+  turnDurationMs: 220,
 } as const;
 
 export type Theme = typeof theme;

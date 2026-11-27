@@ -2,14 +2,15 @@ import type { Action, Bot, BotView, Facing, Position } from '../src/contract';
 
 /**
  * Example bot: hunts. It picks a target (a human tank named "you" if there is one,
- * otherwise the nearest tank), lines up with it on a row or column, and fires.
- * It reacts a little slower than a perfect machine and wobbles now and then to get unstuck.
+ * otherwise the nearest tank), walks around walls toward it, and fires whenever
+ * a tank is in its sights. It reacts a little slower than a perfect machine and
+ * wobbles now and then.
  */
 
 const ORDER: Facing[] = ['N', 'E', 'S', 'W'];
-const AHEAD = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] } as const;
+const AHEAD: Record<Facing, readonly [number, number]> = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
 const HUMAN_NAME = 'you';
-const FIRE_RANGE = 12;
+const FIRE_RANGE = 15;
 
 function distance(a: Position, b: Position): number {
   return Math.abs(a.x - b.x) + Math.abs(a.y - b.y);
@@ -19,31 +20,46 @@ function isWall(view: BotView, x: number, y: number): boolean {
   return x < 0 || x >= view.width || y < 0 || y >= view.height || view.walls.some((w) => w.x === x && w.y === y);
 }
 
-function isFree(view: BotView, facing: Facing): boolean {
-  const [dx, dy] = AHEAD[facing];
-  return !isWall(view, view.self.position.x + dx, view.self.position.y + dy);
-}
-
-/** True if a shot fired now would fly straight at `target` without hitting a wall first. */
-function hasClearShot(view: BotView, target: Position): boolean {
-  const { position, facing } = view.self;
-  const [dx, dy] = AHEAD[facing];
-  for (let i = 1; i <= FIRE_RANGE; i++) {
-    const x = position.x + dx * i;
-    const y = position.y + dy * i;
-    if (isWall(view, x, y)) return false;
-    if (x === target.x && y === target.y) return true;
+/** The direction in which `target` is in a straight, unobstructed line from us, if any. */
+function lineTo(view: BotView, target: Position): Facing | null {
+  for (const facing of ORDER) {
+    const [dx, dy] = AHEAD[facing];
+    for (let i = 1; i <= FIRE_RANGE; i++) {
+      const x = view.self.position.x + dx * i;
+      const y = view.self.position.y + dy * i;
+      if (isWall(view, x, y)) break;
+      if (x === target.x && y === target.y) return facing;
+    }
   }
-  return false;
+  return null;
 }
 
-/** Facings that bring us closer to the target. The shorter axis first, so we line up quickly. */
-function preferredFacings(from: Position, target: Position): Facing[] {
-  const dx = target.x - from.x;
-  const dy = target.y - from.y;
-  const horizontal: Facing[] = dx === 0 ? [] : [dx > 0 ? 'E' : 'W'];
-  const vertical: Facing[] = dy === 0 ? [] : [dy > 0 ? 'S' : 'N'];
-  return Math.abs(dx) <= Math.abs(dy) ? [...horizontal, ...vertical] : [...vertical, ...horizontal];
+/** First step of a shortest path (around walls) from us to `target`, found with a breadth-first search. */
+function firstStepToward(view: BotView, target: Position): Facing | null {
+  const key = (x: number, y: number) => y * view.width + x;
+  const { x: startX, y: startY } = view.self.position;
+  const firstStep = new Map<number, Facing>();
+  const seen = new Set<number>([key(startX, startY)]);
+  let frontier: { x: number; y: number }[] = [{ x: startX, y: startY }];
+
+  while (frontier.length > 0) {
+    const next: { x: number; y: number }[] = [];
+    for (const cell of frontier) {
+      for (const facing of ORDER) {
+        const [dx, dy] = AHEAD[facing];
+        const x = cell.x + dx;
+        const y = cell.y + dy;
+        if (isWall(view, x, y) || seen.has(key(x, y))) continue;
+        seen.add(key(x, y));
+        const first = firstStep.get(key(cell.x, cell.y)) ?? facing;
+        firstStep.set(key(x, y), first);
+        if (x === target.x && y === target.y) return first;
+        next.push({ x, y });
+      }
+    }
+    frontier = next;
+  }
+  return null;
 }
 
 function turnToward(from: Facing, to: Facing): Action {
@@ -51,24 +67,33 @@ function turnToward(from: Facing, to: Facing): Action {
   return { type: 'turn', dir: diff === 3 ? 'left' : 'right' };
 }
 
+function face(view: BotView, wanted: Facing): Action {
+  return wanted === view.self.facing ? { type: 'move' } : turnToward(view.self.facing, wanted);
+}
+
 export const hunter: Bot = {
   name: 'hunter',
   act(view, rng) {
     if (rng.next() < 0.3) return { type: 'wait' };
-    if (rng.next() < 0.08) return { type: 'turn', dir: rng.next() < 0.5 ? 'left' : 'right' };
+    if (rng.next() < 0.05) return { type: 'turn', dir: rng.next() < 0.5 ? 'left' : 'right' };
 
-    const nearest = [...view.others].sort(
+    const byDistance = [...view.others].sort(
       (a, b) => distance(view.self.position, a.position) - distance(view.self.position, b.position),
     );
-    const target = view.others.find((tank) => tank.botName === HUMAN_NAME) ?? nearest[0];
+    const target = view.others.find((tank) => tank.botName === HUMAN_NAME) ?? byDistance[0];
     if (!target) return { type: 'wait' };
 
+    // Anyone in our sights? Line up and shoot (one shot in flight at a time).
     const myShotInFlight = view.projectiles.some((p) => p.ownerId === view.self.id);
-    if (!myShotInFlight && nearest.some((tank) => hasClearShot(view, tank.position))) return { type: 'fire' };
+    if (!myShotInFlight) {
+      for (const enemy of byDistance) {
+        const line = lineTo(view, enemy.position);
+        if (line === null) continue;
+        return line === view.self.facing ? { type: 'fire' } : turnToward(view.self.facing, line);
+      }
+    }
 
-    const wanted = preferredFacings(view.self.position, target.position).filter((facing) => isFree(view, facing));
-    if (wanted.length === 0) return { type: 'turn', dir: rng.next() < 0.5 ? 'left' : 'right' };
-    if (wanted.includes(view.self.facing)) return { type: 'move' };
-    return turnToward(view.self.facing, wanted[0] as Facing);
+    const step = firstStepToward(view, target.position);
+    return step === null ? { type: 'wait' } : face(view, step);
   },
 };

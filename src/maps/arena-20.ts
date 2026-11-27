@@ -1,4 +1,5 @@
-import type { Facing, GameMap, Position, Spawn } from '../contract';
+import type { GameMap } from '../contract';
+import { spawn, wallsFrom } from './build';
 
 /** '#' is a wall, '.' is open floor. Mirror-symmetric so no spawn is favored. */
 const LAYOUT = [
@@ -23,20 +24,6 @@ const LAYOUT = [
   '....................',
   '....................',
 ];
-
-function spawn(x: number, y: number, facing: Facing): Spawn {
-  return { position: { x, y }, facing };
-}
-
-function wallsFrom(layout: string[]): Position[] {
-  const walls: Position[] = [];
-  layout.forEach((row, y) => {
-    [...row].forEach((cell, x) => {
-      if (cell === '#') walls.push({ x, y });
-    });
-  });
-  return walls;
-}
 
 export const arena20: GameMap = {
   width: 20,

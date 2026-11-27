@@ -2,7 +2,7 @@ import type { Action, Bot, GameEvent, GameMap, GameState, Rng } from '../contrac
 import { createState } from '../engine/state';
 import { step } from '../engine/step';
 import { viewFor } from '../engine/view';
-import { arena20 } from '../maps/arena-20';
+import { DEFAULT_MAP, maps } from '../maps';
 import { createRng } from '../rng';
 import { decide } from '../runner/runMatch';
 
@@ -24,7 +24,7 @@ export function createSession(
   humanIndex: number,
   seed: number,
   maxTurns: number,
-  map: GameMap = arena20,
+  map: GameMap = maps[DEFAULT_MAP] as GameMap,
 ): Session {
   const human = bots[humanIndex];
   if (!human) throw new Error(`No bot at index ${humanIndex}`);

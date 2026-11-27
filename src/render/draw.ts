@@ -1,16 +1,25 @@
-import type { Facing, GameMap } from '../contract';
+import type { GameMap } from '../contract';
 import type { Frame } from './frames';
+import { projectilePoint, tankPose } from './motion';
 import { tankColor, theme } from './theme';
 
 /** Pure drawing: given a map and a frame, paints the canvas. No game rules here. */
-
-const ANGLE: Record<Facing, number> = { E: 0, S: Math.PI / 2, W: Math.PI, N: -Math.PI / 2 };
 
 export function canvasSize(map: GameMap): { width: number; height: number } {
   return { width: map.width * theme.cellSize, height: map.height * theme.cellSize + theme.hud.height };
 }
 
-export function drawFrame(ctx: CanvasRenderingContext2D, map: GameMap, frame: Frame): void {
+/**
+ * Paints `frame`. If `previous` is given, tanks and projectiles are drawn `t` of the
+ * way (0..1) from where they were in `previous` to where they are in `frame`.
+ */
+export function drawFrame(
+  ctx: CanvasRenderingContext2D,
+  map: GameMap,
+  frame: Frame,
+  previous?: Frame,
+  t = 1,
+): void {
   const { cellSize, colors } = theme;
   const size = canvasSize(map);
 
@@ -37,8 +46,9 @@ export function drawFrame(ctx: CanvasRenderingContext2D, map: GameMap, frame: Fr
     ctx.fillStyle = tankColor(owner);
     ctx.strokeStyle = theme.projectile.outline;
     ctx.lineWidth = theme.projectile.outlineWidth;
+    const point = projectilePoint(projectile, previous, t);
     ctx.beginPath();
-    ctx.arc((projectile.position.x + 0.5) * cellSize, (projectile.position.y + 0.5) * cellSize, cellSize * theme.projectile.radius, 0, Math.PI * 2);
+    ctx.arc((point.x + 0.5) * cellSize, (point.y + 0.5) * cellSize, cellSize * theme.projectile.radius, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   });
@@ -47,13 +57,14 @@ export function drawFrame(ctx: CanvasRenderingContext2D, map: GameMap, frame: Fr
   const blockedIds = new Set(frame.events.flatMap((e) => (e.type === 'TankBlocked' ? [e.tankId] : [])));
   frame.tanks.forEach((tank, index) => {
     if (tank.hp <= 0) return;
-    const cx = (tank.position.x + 0.5) * cellSize;
-    const cy = (tank.position.y + 0.5) * cellSize;
+    const pose = tankPose(tank, previous?.tanks[index], t);
+    const cx = (pose.x + 0.5) * cellSize;
+    const cy = (pose.y + 0.5) * cellSize;
     const body = cellSize * theme.tank.bodyScale;
 
     ctx.save();
     ctx.translate(cx, cy);
-    ctx.rotate(ANGLE[tank.facing]);
+    ctx.rotate(pose.angle);
     ctx.fillStyle = tankColor(index);
     ctx.strokeStyle = theme.tank.outline;
     ctx.lineWidth = theme.tank.outlineWidth;

@@ -2,6 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
 import { bots as registry } from '../../bots';
 import type { Bot, Replay } from '../contract';
+import { DEFAULT_MAP, maps } from '../maps';
 import { runMatch } from './runMatch';
 
 const DEFAULT_MAX_TURNS = 600;
@@ -27,6 +28,7 @@ function main(): void {
       seed: { type: 'string', default: '1' },
       bots: { type: 'string', default: 'hunter,hunter,hunter,hunter' },
       turns: { type: 'string', default: String(DEFAULT_MAX_TURNS) },
+      map: { type: 'string', default: DEFAULT_MAP },
       out: { type: 'string', default: 'replays' },
     },
   });
@@ -36,7 +38,10 @@ function main(): void {
   if (!Number.isInteger(seed)) throw new Error(`--seed must be an integer, got "${values.seed}"`);
   if (!Number.isInteger(maxTurns) || maxTurns < 1) throw new Error('--turns must be a positive integer');
 
-  const replay = runMatch(pickBots((values.bots ?? '').split(',')), seed, maxTurns);
+  const map = maps[values.map ?? DEFAULT_MAP];
+  if (!map) throw new Error(`Unknown map "${values.map}". Available: ${Object.keys(maps).join(', ')}`);
+
+  const replay = runMatch(pickBots((values.bots ?? '').split(',')), seed, maxTurns, map);
 
   mkdirSync(values.out ?? 'replays', { recursive: true });
   const file = `${values.out}/${seed}.json`;

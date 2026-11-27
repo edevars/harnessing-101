@@ -3,7 +3,7 @@ import { parseAction } from '../engine/action';
 import { createState } from '../engine/state';
 import { step } from '../engine/step';
 import { viewFor } from '../engine/view';
-import { arena20 } from '../maps/arena-20';
+import { maps, DEFAULT_MAP } from '../maps';
 import { createRng } from '../rng';
 
 export interface Decision {
@@ -22,12 +22,18 @@ export function decide(bot: Bot, view: BotView, rng: Rng): Decision {
   }
 }
 
+function defaultMap(): GameMap {
+  const map = maps[DEFAULT_MAP];
+  if (!map) throw new Error(`Missing default map ${DEFAULT_MAP}`);
+  return map;
+}
+
 /**
  * Plays a full match. Same bots + same seed = same replay.
  * Each bot gets its own generator, forked from the seed by tank id, so one bot
  * drawing more numbers never changes what another bot sees.
  */
-export function runMatch(bots: Bot[], seed: number, maxTurns: number, map: GameMap = arena20): Replay {
+export function runMatch(bots: Bot[], seed: number, maxTurns: number, map: GameMap = defaultMap()): Replay {
   let state = createState(
     map,
     bots.map((bot) => bot.name),
