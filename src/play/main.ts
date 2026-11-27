@@ -1,6 +1,8 @@
 import { bots as registry } from '../../bots';
 import { DEFAULT_MAP, maps } from '../maps';
 import type { Action, Bot } from '../contract';
+import { createAudio } from '../audio/audio';
+import { cuesFor } from '../audio/cues';
 import { createArena3D } from '../render/draw3d';
 import type { Frame } from '../render/frame';
 import { tankColor } from '../render/theme';
@@ -50,6 +52,8 @@ const banner = document.getElementById('banner') as HTMLDivElement;
 let session: Session = createSession(lineup, youIndex, seed, map);
 const arena = createArena3D(canvas, session.state.map, youIndex);
 
+const audio = createAudio();
+
 const held: string[] = []; // in press order
 const taps: Action[] = [];
 
@@ -85,6 +89,8 @@ function paint(): void {
   arena.render(frameOf(session), previous, t);
 }
 
+let muted = false;
+
 function show(): void {
   paint();
   const me = session.state.tanks[youIndex];
@@ -103,7 +109,7 @@ function show(): void {
     ? 'You were destroyed<small>Press R to play again</small>'
     : 'Last one standing — you win!<small>Press R to play again</small>';
 
-  status.textContent = '↑/W move · ←/→ (A/D) turn · Space fire · R restart';
+  status.textContent = `↑/W move · ←/→ (A/D) turn · Space fire · R restart · M ${muted ? 'unmute' : 'mute'}`;
 }
 
 function finished(): boolean {
@@ -119,7 +125,12 @@ function restart(): void {
 }
 
 window.addEventListener('keydown', (event) => {
+  audio.start();
   const key = normalize(event.key);
+  if (key === 'm') {
+    muted = audio.toggleMute();
+    return show();
+  }
   if (key === 'r') return restart();
   if (!TAP_KEYS[key] && !HOLD_KEYS[key]) return;
   event.preventDefault();
@@ -135,11 +146,18 @@ window.addEventListener('keyup', (event) => {
 });
 
 window.addEventListener('blur', () => (held.length = 0));
+window.addEventListener('pointerdown', () => audio.start());
 
 window.setInterval(() => {
-  if (finished()) return;
+  if (finished()) {
+    audio.setMoving(false);
+    return;
+  }
   previous = frameOf(session);
-  session.play(nextAction());
+  const action = nextAction();
+  session.play(action);
+  audio.play(cuesFor(session.events, session.state.tanks, session.humanId));
+  audio.setMoving(action.type === 'move');
   lastTickAt = performance.now();
   show();
 }, TICK_MS);
