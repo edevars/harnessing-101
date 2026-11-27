@@ -13,8 +13,10 @@ npm install
 ## Play a match
 
 ```sh
-npm run match -- --seed 42 --bots wanderer,wanderer
+npm run match -- --seed 42 --bots hunter,hunter,hunter,hunter
 ```
+
+Bots: `wanderer` (random) and `hunter` (chases the nearest tank). With no `--bots`, four hunters play.
 
 Prints the winner, number of turns and event count, and writes `replays/42.json`.
 

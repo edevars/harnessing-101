@@ -25,7 +25,7 @@ function main(): void {
   const { values } = parseArgs({
     options: {
       seed: { type: 'string', default: '1' },
-      bots: { type: 'string', default: 'wanderer,wanderer' },
+      bots: { type: 'string', default: 'hunter,hunter,hunter,hunter' },
       turns: { type: 'string', default: String(DEFAULT_MAX_TURNS) },
       out: { type: 'string', default: 'replays' },
     },
