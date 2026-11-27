@@ -1,0 +1,59 @@
+import type { Action, Bot, GameEvent, GameMap, Replay, Rng } from '../contract';
+import { parseAction } from '../engine/action';
+import { createState } from '../engine/state';
+import { step } from '../engine/step';
+import { viewFor } from '../engine/view';
+import { arena20 } from '../maps/arena-20';
+import { createRng } from '../rng';
+
+interface Decision {
+  action: Action;
+  error?: string;
+}
+
+/** Asks a bot for its action. A throw or an invalid answer becomes an error, never a crash. */
+function decide(bot: Bot, view: Parameters<Bot['act']>[0], rng: Rng): Decision {
+  try {
+    const action = parseAction(bot.act(view, rng));
+    if (action === null) return { action: { type: 'wait' }, error: 'Invalid action' };
+    return { action };
+  } catch (error) {
+    return { action: { type: 'wait' }, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+/**
+ * Plays a full match. Same bots + same seed = same replay.
+ * Each bot gets its own generator, forked from the seed by tank id, so one bot
+ * drawing more numbers never changes what another bot sees.
+ */
+export function runMatch(bots: Bot[], seed: number, maxTurns: number, map: GameMap = arena20): Replay {
+  let state = createState(
+    map,
+    bots.map((bot) => bot.name),
+    maxTurns,
+  );
+  const rootRng = createRng(seed);
+  const rngs = state.tanks.map((tank) => rootRng.fork(`bot:${tank.id}`));
+  const events: GameEvent[] = [];
+
+  while (!state.over) {
+    const actions: Record<string, Action> = {};
+    const errors: Record<string, string> = {};
+
+    state.tanks.forEach((tank, index) => {
+      const bot = bots[index];
+      const rng = rngs[index];
+      if (!bot || !rng) throw new Error(`No bot for ${tank.id}`);
+      const decision = decide(bot, viewFor(state, tank.id), rng);
+      actions[tank.id] = decision.action;
+      if (decision.error !== undefined) errors[tank.id] = decision.error;
+    });
+
+    const result = step(state, actions, errors);
+    state = result.state;
+    events.push(...result.events);
+  }
+
+  return { seed, map, bots: bots.map((bot) => bot.name), events };
+}
