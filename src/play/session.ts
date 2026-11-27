@@ -40,6 +40,7 @@ export function createSession(
       const errors: Record<string, string> = {};
 
       session.state.tanks.forEach((tank, index) => {
+        if (tank.hp <= 0) return;
         if (tank.id === session.humanId) {
           actions[tank.id] = humanAction;
           return;

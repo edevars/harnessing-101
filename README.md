@@ -1,6 +1,6 @@
 # Bot Arena
 
-A turn-based tank game for bots, on a 20×20 grid with walls. Two to four tanks, all acting at the same time each turn. The last tank standing wins; if the turn limit is reached, the tank with the most HP wins (a tie is a draw). Every match is fully determined by its seed and can be replayed.
+A real-time tank game on a 20×20 grid with walls. Two to four tanks move, turn and shoot; each hit costs 1 HP (tanks start with 3). The last tank standing wins; if the tick limit is reached, the tank with the most HP wins (a tie is a draw). The engine runs in fixed ticks, so every match is fully determined by its seed and can be replayed. Bots can be played against live.
 
 ## Install
 
@@ -16,7 +16,7 @@ npm install
 npm run match -- --seed 42 --bots hunter,hunter,hunter,hunter
 ```
 
-Bots: `wanderer` (random) and `hunter` (chases the nearest tank). With no `--bots`, four hunters play.
+Bots: `wanderer` (random, fires now and then) and `hunter` (hunts and shoots). With no `--bots`, four hunters play.
 
 Prints the winner, number of turns and event count, and writes `replays/42.json`.
 
@@ -42,4 +42,4 @@ npm run lint
 npm run play
 ```
 
-You drive one tank with the keyboard (↑/W move, ←/→ or A/D turn, Space wait, R restart); the others are bots. The game advances one turn each time you press a key. Options go in the URL, e.g. `/play.html?bots=hunter,wanderer,hunter&you=1&seed=7`.
+You drive one tank in real time while the other tanks, all hunters, try to destroy you. Controls: ↑/W move (hold to keep moving), ←/→ or A/D turn, Space fire (hold to keep firing, one shot in flight at a time), R restart. Options go in the URL, e.g. `/play.html?bots=hunter,wanderer,hunter&you=1&seed=7`.

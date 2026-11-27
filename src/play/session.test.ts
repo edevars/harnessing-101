@@ -23,6 +23,12 @@ describe('createSession', () => {
     expect(run()).toEqual(run());
   });
 
+  it('lets the human shoot, and bots shoot back', () => {
+    const s = createSession([hunter, hunter], 0, 5, 800);
+    for (let i = 0; i < 800 && !s.state.over; i++) s.play(i % 2 ? { type: 'fire' } : { type: 'wait' });
+    expect(s.state.tanks.some((t) => t.hp < 3)).toBe(true);
+  });
+
   it('ignores input after the game is over', () => {
     const s = createSession([hunter, hunter], 0, 1, 2);
     s.play({ type: 'wait' });

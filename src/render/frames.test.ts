@@ -24,6 +24,32 @@ const replay: Replay = {
   ],
 };
 
+describe('buildFrames with shooting', () => {
+  const shooting: Replay = {
+    ...replay,
+    events: [
+      { type: 'ProjectileFired', turn: 0, projectileId: 'proj-0', tankId: 'tank-0', position: { x: 0, y: 0 }, facing: 'E' },
+      { type: 'ProjectileMoved', turn: 0, projectileId: 'proj-0', from: { x: 0, y: 0 }, to: { x: 1, y: 0 } },
+      { type: 'TurnEnded', turn: 0 },
+      { type: 'ProjectileMoved', turn: 1, projectileId: 'proj-0', from: { x: 1, y: 0 }, to: { x: 3, y: 0 } },
+      { type: 'TurnEnded', turn: 1 },
+      { type: 'TankHit', turn: 2, tankId: 'tank-1', shooterId: 'tank-0', projectileId: 'proj-0', hp: 2 },
+      { type: 'TurnEnded', turn: 2 },
+    ],
+  };
+  const frames = buildFrames(shooting);
+
+  it('tracks projectiles in flight', () => {
+    expect(frames[1]?.projectiles).toEqual([{ id: 'proj-0', ownerId: 'tank-0', position: { x: 1, y: 0 }, facing: 'E' }]);
+    expect(frames[2]?.projectiles[0]?.position).toEqual({ x: 3, y: 0 });
+  });
+
+  it('removes a projectile that hits and lowers the victim HP', () => {
+    expect(frames[3]?.projectiles).toEqual([]);
+    expect(frames[3]?.tanks[1]?.hp).toBe(2);
+  });
+});
+
 describe('buildFrames', () => {
   const frames = buildFrames(replay);
 

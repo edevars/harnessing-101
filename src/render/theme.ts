@@ -25,14 +25,18 @@ export const theme = {
     outlineWidth: 3,
   },
 
+  projectile: { radius: 0.17, outline: '#0b0f14', outlineWidth: 2 },
+
+  hitRing: { color: '#ffffff', radius: 0.55, width: 4 },
+
   blockedMark: { size: 0.22, width: 4 },
 
   hud: { font: 'bold 18px system-ui, sans-serif', height: 40, pipRadius: 5 },
 
   banner: { font: 'bold 40px system-ui, sans-serif', background: 'rgba(11, 15, 20, 0.82)' },
 
-  /** Base time per turn at 1x speed. */
-  turnDurationMs: 600,
+  /** Base time per tick when playing a replay at 1x speed. */
+  turnDurationMs: 250,
 } as const;
 
 export type Theme = typeof theme;

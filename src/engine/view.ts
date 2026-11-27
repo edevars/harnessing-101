@@ -16,7 +16,8 @@ export function viewFor(state: GameState, tankId: string): BotView {
     width: state.map.width,
     height: state.map.height,
     self: copy(self),
-    others: state.tanks.filter((tank) => tank.id !== tankId).map(copy),
+    others: state.tanks.filter((tank) => tank.id !== tankId && tank.hp > 0).map(copy),
+    projectiles: state.projectiles.map(copy),
     walls: state.map.walls.map((wall) => ({ ...wall })),
   };
 }

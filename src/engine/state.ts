@@ -21,6 +21,8 @@ export function createState(map: GameMap, botNames: string[], maxTurns: number):
     maxTurns,
     map,
     over: false,
+    projectiles: [],
+    nextProjectileId: 0,
     tanks: botNames.map((botName, index) => {
       const spawn = map.spawns[index];
       if (!spawn) throw new Error(`Missing spawn ${index}`);

@@ -43,5 +43,5 @@ export const arena20: GameMap = {
   height: 20,
   walls: wallsFrom(LAYOUT),
   // Opposite corners first, so a 2-bot match always starts across the arena.
-  spawns: [spawn(1, 1, 'E'), spawn(18, 18, 'W'), spawn(18, 1, 'W'), spawn(1, 18, 'E')],
+  spawns: [spawn(1, 1, 'E'), spawn(18, 18, 'W'), spawn(18, 2, 'W'), spawn(1, 17, 'E')],
 };

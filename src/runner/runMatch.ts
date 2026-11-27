@@ -42,6 +42,7 @@ export function runMatch(bots: Bot[], seed: number, maxTurns: number, map: GameM
     const errors: Record<string, string> = {};
 
     state.tanks.forEach((tank, index) => {
+      if (tank.hp <= 0) return;
       const bot = bots[index];
       const rng = rngs[index];
       if (!bot || !rng) throw new Error(`No bot for ${tank.id}`);

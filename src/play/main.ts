@@ -6,30 +6,35 @@ import { tankColor } from '../render/theme';
 import { createSession, type Session } from './session';
 
 /**
- * Live play: you drive one tank, the rest are bots.
- * Query string: ?bots=hunter,hunter,hunter,hunter&you=0&seed=1&turns=200
+ * Real-time play: the engine ticks every TICK_MS and reads whatever you are pressing at that moment.
+ * Query string: ?bots=hunter,hunter,hunter,hunter&you=0&seed=1&turns=2000
  */
 
-const KEYS: Record<string, Action> = {
-  ArrowUp: { type: 'move' },
-  w: { type: 'move' },
+const TICK_MS = 140;
+const HUMAN_NAME = 'you'; // hunters go after the tank with this name
+
+/** Keys that fire an action once per press. Holding them does nothing more. */
+const TAP_KEYS: Record<string, Action> = {
   ArrowLeft: { type: 'turn', dir: 'left' },
   a: { type: 'turn', dir: 'left' },
   ArrowRight: { type: 'turn', dir: 'right' },
   d: { type: 'turn', dir: 'right' },
-  ' ': { type: 'wait' },
-  ArrowDown: { type: 'wait' },
-  s: { type: 'wait' },
+};
+/** Keys that act on every tick while held. Fire wins over move. */
+const HOLD_KEYS: Record<string, Action> = {
+  ' ': { type: 'fire' },
+  ArrowUp: { type: 'move' },
+  w: { type: 'move' },
 };
 
 const params = new URLSearchParams(location.search);
 const names = (params.get('bots') ?? 'hunter,hunter,hunter,hunter').split(',');
 const youIndex = Number(params.get('you') ?? 0);
 const seed = Number(params.get('seed') ?? Date.now() % 100000);
-const maxTurns = Number(params.get('turns') ?? 200);
+const maxTurns = Number(params.get('turns') ?? 3000);
 
 const lineup: Bot[] = names.map((name, index) => {
-  if (index === youIndex) return { name: 'you', act: () => ({ type: 'wait' }) };
+  if (index === youIndex) return { name: HUMAN_NAME, act: () => ({ type: 'wait' }) };
   const bot = registry[name];
   if (!bot) throw new Error(`Unknown bot "${name}"`);
   return bot;
@@ -45,11 +50,27 @@ const size = canvasSize(session.state.map);
 canvas.width = size.width;
 canvas.height = size.height;
 
+const held: string[] = []; // in press order
+const taps: Action[] = [];
+
+function normalize(key: string): string {
+  return key.length === 1 ? key.toLowerCase() : key;
+}
+
+function nextAction(): Action {
+  const tap = taps.shift();
+  if (tap) return tap;
+  const fire = held.find((key) => HOLD_KEYS[key]?.type === 'fire');
+  const any = fire ?? held.find((key) => HOLD_KEYS[key]);
+  return (any && HOLD_KEYS[any]) || { type: 'wait' };
+}
+
 function frameOf(current: Session): Frame {
   const ended = current.events.find((e) => e.type === 'GameEnded');
   return {
     turn: current.state.turn,
     tanks: current.state.tanks,
+    projectiles: current.state.projectiles,
     events: current.events,
     result: ended?.type === 'GameEnded' ? { winnerId: ended.winnerId, reason: ended.reason } : null,
   };
@@ -57,21 +78,48 @@ function frameOf(current: Session): Frame {
 
 function show(): void {
   drawFrame(ctx as CanvasRenderingContext2D, session.state.map, frameOf(session));
+  const me = session.state.tanks[youIndex];
   const color = tankColor(youIndex);
-  status.innerHTML = `<span style="color:${color}">■</span> You are tank ${youIndex + 1} · seed ${seed} · ` +
-    (session.state.over ? 'Game over — press R to restart' : '↑/W move · ←/→ (A/D) turn · Space wait');
+  const hint = '↑/W move · ←/→ (A/D) turn · Space fire · R restart';
+  let message = hint;
+  if (me && me.hp <= 0) message = 'You were destroyed — press R to restart';
+  else if (session.state.over) message = 'You win! Press R to restart';
+  status.innerHTML = `<span style="color:${color}">■</span> You: ${'♥'.repeat(Math.max(me?.hp ?? 0, 0))} · ${message}`;
+}
+
+function finished(): boolean {
+  const me = session.state.tanks[youIndex];
+  return session.state.over || (me?.hp ?? 0) <= 0;
+}
+
+function restart(): void {
+  session = createSession(lineup, youIndex, seed, maxTurns);
+  taps.length = 0;
+  show();
 }
 
 window.addEventListener('keydown', (event) => {
-  if (event.key.toLowerCase() === 'r') {
-    session = createSession(lineup, youIndex, seed, maxTurns);
-    return show();
-  }
-  const action = KEYS[event.key.length === 1 ? event.key.toLowerCase() : event.key];
-  if (!action) return;
+  const key = normalize(event.key);
+  if (key === 'r') return restart();
+  if (!TAP_KEYS[key] && !HOLD_KEYS[key]) return;
   event.preventDefault();
-  session.play(action);
-  show();
+  if (event.repeat) return;
+  const tap = TAP_KEYS[key];
+  if (tap && taps.length < 2) taps.push(tap);
+  if (HOLD_KEYS[key] && !held.includes(key)) held.push(key);
 });
+
+window.addEventListener('keyup', (event) => {
+  const index = held.indexOf(normalize(event.key));
+  if (index >= 0) held.splice(index, 1);
+});
+
+window.addEventListener('blur', () => (held.length = 0));
+
+window.setInterval(() => {
+  if (finished()) return;
+  session.play(nextAction());
+  show();
+}, TICK_MS);
 
 show();

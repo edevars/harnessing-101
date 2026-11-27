@@ -32,8 +32,21 @@ export function drawFrame(ctx: CanvasRenderingContext2D, map: GameMap, frame: Fr
     ctx.strokeRect(wall.x * cellSize + 1, wall.y * cellSize + 1, cellSize - 2, cellSize - 2);
   }
 
+  frame.projectiles.forEach((projectile) => {
+    const owner = frame.tanks.findIndex((t) => t.id === projectile.ownerId);
+    ctx.fillStyle = tankColor(owner);
+    ctx.strokeStyle = theme.projectile.outline;
+    ctx.lineWidth = theme.projectile.outlineWidth;
+    ctx.beginPath();
+    ctx.arc((projectile.position.x + 0.5) * cellSize, (projectile.position.y + 0.5) * cellSize, cellSize * theme.projectile.radius, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+
+  const hitIds = new Set(frame.events.flatMap((e) => (e.type === 'TankHit' ? [e.tankId] : [])));
   const blockedIds = new Set(frame.events.flatMap((e) => (e.type === 'TankBlocked' ? [e.tankId] : [])));
   frame.tanks.forEach((tank, index) => {
+    if (tank.hp <= 0) return;
     const cx = (tank.position.x + 0.5) * cellSize;
     const cy = (tank.position.y + 0.5) * cellSize;
     const body = cellSize * theme.tank.bodyScale;
@@ -49,6 +62,14 @@ export function drawFrame(ctx: CanvasRenderingContext2D, map: GameMap, frame: Fr
     ctx.fillRect(0, (-cellSize * theme.tank.barrelWidth) / 2, cellSize * theme.tank.barrelLength, cellSize * theme.tank.barrelWidth);
     ctx.strokeRect(0, (-cellSize * theme.tank.barrelWidth) / 2, cellSize * theme.tank.barrelLength, cellSize * theme.tank.barrelWidth);
     ctx.restore();
+
+    if (hitIds.has(tank.id)) {
+      ctx.strokeStyle = theme.hitRing.color;
+      ctx.lineWidth = theme.hitRing.width;
+      ctx.beginPath();
+      ctx.arc(cx, cy, cellSize * theme.hitRing.radius, 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     if (blockedIds.has(tank.id)) {
       const r = cellSize * theme.blockedMark.size;
@@ -79,7 +100,7 @@ function drawHud(ctx: CanvasRenderingContext2D, map: GameMap, frame: Frame): voi
     ctx.arc(x, y, theme.hud.pipRadius * 1.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = theme.colors.text;
-    ctx.fillText(`${tank.botName} ${'♥'.repeat(Math.max(tank.hp, 0))}`, x + 16, y);
+    ctx.fillText(`${tank.botName} ${tank.hp > 0 ? '♥'.repeat(tank.hp) : '☠'}`, x + 16, y);
   });
 }
 

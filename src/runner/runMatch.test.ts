@@ -37,7 +37,7 @@ describe('runMatch', () => {
   });
 
   it('treats an invalid action as a wait and reports BotErrored', () => {
-    const liar: Bot = { name: 'liar', act: () => ({ type: 'fire' }) as never };
+    const liar: Bot = { name: 'liar', act: () => ({ type: 'laser' }) as never };
     const replay = runMatch([liar, wanderer], 9, 5);
     expect(replay.events.filter((e) => e.type === 'BotErrored' && e.tankId === 'tank-0')).toHaveLength(5);
     expect(replay.events.some((e) => e.type === 'TankMoved' && e.tankId === 'tank-0')).toBe(false);
@@ -55,9 +55,9 @@ describe('runMatch', () => {
     };
     const clean = runMatch([wanderer, wanderer], 4, 20);
     const dirty = runMatch([vandal, wanderer], 4, 20);
-    expect(dirty.events.filter((e) => 'tankId' in e && e.tankId === 'tank-1')).toEqual(
-      clean.events.filter((e) => 'tankId' in e && e.tankId === 'tank-1'),
-    );
+    const wandering = (events: typeof clean.events) =>
+      events.filter((e) => (e.type === 'TankMoved' || e.type === 'TankTurned') && e.tankId === 'tank-1');
+    expect(wandering(dirty.events)).toEqual(wandering(clean.events));
   });
 
   it('rejects fewer than 2 or more than 4 bots', () => {

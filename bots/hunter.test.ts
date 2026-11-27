@@ -1,28 +1,39 @@
 import { describe, expect, it } from 'vitest';
-import { runMatch } from '../src/runner/runMatch';
-import { createRng } from '../src/rng';
-import { hunter } from './hunter';
-import { wanderer } from './wanderer';
 import type { BotView } from '../src/contract';
+import { createRng } from '../src/rng';
+import { runMatch } from '../src/runner/runMatch';
+import { hunter } from './hunter';
 
-const view = (facing: BotView['self']['facing'], enemyX: number): BotView => ({
-  turn: 0, maxTurns: 10, width: 10, height: 10, walls: [],
-  self: { id: 'a', botName: 'hunter', position: { x: 5, y: 5 }, facing, hp: 3 },
+const view = (facing: BotView['self']['facing'], enemyX: number, walls: BotView['walls'] = []): BotView => ({
+  turn: 0,
+  maxTurns: 10,
+  width: 10,
+  height: 10,
+  walls,
+  projectiles: [],
+  self: { id: 'a', botName: 'hunter', position: { x: 2, y: 5 }, facing, hp: 3 },
   others: [{ id: 'b', botName: 'x', position: { x: enemyX, y: 5 }, facing: 'N', hp: 3 }],
 });
 
+const actions = (v: BotView) => Array.from({ length: 60 }, (_, i) => hunter.act(v, createRng(i)).type);
+
 describe('hunter', () => {
-  it('moves when facing the enemy and turns when not', () => {
-    const moves = Array.from({ length: 20 }, (_, i) => hunter.act(view('E', 9), createRng(i)));
-    expect(moves.filter((a) => a.type === 'move').length).toBeGreaterThan(10);
-    expect(hunter.act(view('N', 9), createRng(100))).toMatchObject({ type: 'turn' });
+  it('fires when an enemy is straight ahead', () => {
+    expect(actions(view('E', 8))).toContain('fire');
   });
 
-  it('plays a 4-bot match and gets closer to enemies than wanderers do', () => {
-    const replay = runMatch([hunter, hunter, hunter, hunter], 42, 200);
-    expect(replay.bots).toHaveLength(4);
-    const blocked = (r: typeof replay) => r.events.filter((e) => e.type === 'TankBlocked' && e.reason === 'tank').length;
-    const wanderers = runMatch([wanderer, wanderer, wanderer, wanderer], 42, 200);
-    expect(blocked(replay)).toBeGreaterThan(blocked(wanderers));
+  it('does not fire at a wall', () => {
+    expect(actions(view('E', 8, [{ x: 5, y: 5 }]))).not.toContain('fire');
+  });
+
+  it('turns toward an enemy that is not ahead', () => {
+    expect(actions(view('N', 8))).toContain('turn');
+    expect(actions(view('N', 8))).not.toContain('fire');
+  });
+
+  it('kills things in a 4-bot match', () => {
+    const replay = runMatch([hunter, hunter, hunter, hunter], 42, 600);
+    expect(replay.events.some((e) => e.type === 'TankHit')).toBe(true);
+    expect(replay.events.some((e) => e.type === 'TankDestroyed')).toBe(true);
   });
 });

@@ -1,16 +1,19 @@
-import type { Action, GameEvent, GameState, Position, Tank } from '../contract';
+import type { Action, GameEvent, GameState, Projectile, Tank } from '../contract';
 import { checkEnd } from './ending';
 import { findTankCollisions, type Trajectory } from './collisions';
+import { canFire, fly, PROJECTILE_SPEED, type FireContext } from './fire';
 import { planMove, type MovePlan } from './move';
 import { turnFacing } from './turn';
 
 /**
- * Orchestrates one turn. Every bot has already declared its action; here they all
+ * Orchestrates one tick. Every bot has already declared its action; here they all
  * resolve at once, so nothing below may depend on the order of `state.tanks`.
  *
- *   1. Each tank turns, waits, or plans a move against the terrain.
+ *   1. Each living tank turns, waits, fires, or plans a move against the terrain.
  *   2. Moves are checked against each other (`collisions.ts`).
- *   3. Events are emitted sorted by tank id, then `TurnEnded`, then maybe `GameEnded`.
+ *   3. Projectiles already in flight advance and hit things (`fire.ts`).
+ *   4. New projectiles are launched.
+ *   5. Events are emitted sorted by tank id, then `TurnEnded`, then maybe `GameEnded`.
  */
 
 export interface StepResult {
@@ -18,7 +21,7 @@ export interface StepResult {
   events: GameEvent[];
 }
 
-/** One tank's decision for this turn, before collisions. */
+/** One tank's decision for this tick, before collisions. */
 interface Intent {
   tank: Tank;
   error: string | undefined;
@@ -41,7 +44,8 @@ export function step(
   const turn = state.turn;
   const events: GameEvent[] = [];
 
-  const intents: Intent[] = [...state.tanks]
+  const intents: Intent[] = state.tanks
+    .filter((tank) => tank.hp > 0)
     .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map((tank) => {
       const error = errors[tank.id];
@@ -57,6 +61,7 @@ export function step(
   const blockedByTanks = findTankCollisions(trajectories);
 
   const next = new Map<string, Tank>();
+  const shooterIds: string[] = [];
   for (const { tank, error, action, plan } of intents) {
     let updated = tank;
 
@@ -66,28 +71,65 @@ export function step(
       const facing = turnFacing(tank.facing, action.dir);
       updated = { ...tank, facing };
       events.push({ type: 'TankTurned', turn, tankId: tank.id, from: tank.facing, to: facing });
+    } else if (action.type === 'fire') {
+      if (canFire(state.projectiles, tank.id)) shooterIds.push(tank.id);
     } else if (plan?.kind === 'blocked') {
       events.push({ type: 'TankBlocked', turn, tankId: tank.id, reason: plan.reason, target: plan.target });
     } else if (plan?.kind === 'advance') {
       if (blockedByTanks.has(tank.id)) {
         events.push({ type: 'TankBlocked', turn, tankId: tank.id, reason: 'tank', target: plan.to });
       } else {
-        updated = { ...tank, position: copyPosition(plan.to) };
+        updated = { ...tank, position: { ...plan.to } };
         events.push({ type: 'TankMoved', turn, tankId: tank.id, from: plan.from, to: plan.to });
       }
     }
     next.set(tank.id, updated);
   }
 
-  const tanks = state.tanks.map((tank) => next.get(tank.id) ?? tank);
+  const moved = state.tanks.map((tank) => next.get(tank.id) ?? tank);
+
+  // Projectiles already in flight advance, all against the same tank positions.
+  const hp = new Map<string, number>();
+  const context = (targets: Tank[]): FireContext => ({ map: state.map, turn, targets, hp, events });
+  const flying: Projectile[] = [];
+  const inFlightTargets = moved.filter((tank) => tank.hp > 0);
+  for (const projectile of state.projectiles) {
+    const still = fly(projectile, PROJECTILE_SPEED, context(inFlightTargets));
+    if (still) flying.push(still);
+  }
+
+  // New projectiles start in the shooter's cell and fly one cell, so a tank right in front is hit at once.
+  let nextProjectileId = state.nextProjectileId;
+  const launchTargets = moved.filter((tank) => (hp.get(tank.id) ?? tank.hp) > 0);
+  for (const shooterId of shooterIds) {
+    const shooter = next.get(shooterId);
+    if (!shooter) continue;
+    const projectile: Projectile = {
+      id: `proj-${nextProjectileId++}`,
+      ownerId: shooter.id,
+      position: { ...shooter.position },
+      facing: shooter.facing,
+    };
+    events.push({
+      type: 'ProjectileFired',
+      turn,
+      projectileId: projectile.id,
+      tankId: shooter.id,
+      position: { ...shooter.position },
+      facing: shooter.facing,
+    });
+    const still = fly(projectile, 1, context(launchTargets));
+    if (still) flying.push(still);
+  }
+
+  const tanks = moved.map((tank) => ({ ...tank, hp: hp.get(tank.id) ?? tank.hp }));
   events.push({ type: 'TurnEnded', turn });
 
   const outcome = checkEnd(tanks, turn + 1, state.maxTurns);
   if (outcome) events.push({ type: 'GameEnded', turn, ...outcome });
 
-  return { state: { ...state, turn: turn + 1, tanks, over: outcome !== null }, events };
-}
-
-function copyPosition(position: Position): Position {
-  return { x: position.x, y: position.y };
+  return {
+    state: { ...state, turn: turn + 1, tanks, projectiles: flying, nextProjectileId, over: outcome !== null },
+    events,
+  };
 }

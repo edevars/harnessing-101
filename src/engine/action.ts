@@ -8,6 +8,7 @@ export function parseAction(raw: unknown): Action | null {
   const candidate = raw as { type?: unknown; dir?: unknown };
 
   if (candidate.type === 'move') return { type: 'move' };
+  if (candidate.type === 'fire') return { type: 'fire' };
   if (candidate.type === 'wait') return { type: 'wait' };
   if (candidate.type === 'turn' && (candidate.dir === 'left' || candidate.dir === 'right')) {
     return { type: 'turn', dir: candidate.dir };

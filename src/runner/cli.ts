@@ -4,7 +4,7 @@ import { bots as registry } from '../../bots';
 import type { Bot, Replay } from '../contract';
 import { runMatch } from './runMatch';
 
-const DEFAULT_MAX_TURNS = 200;
+const DEFAULT_MAX_TURNS = 600;
 
 function pickBots(names: string[]): Bot[] {
   return names.map((name) => {

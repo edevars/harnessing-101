@@ -2,6 +2,9 @@
  * Shared types for the whole project. No logic lives here.
  *
  * Coordinates: `y` grows downward, so north is `y - 1` and south is `y + 1`.
+ *
+ * Time: the game is real time, simulated in fixed ticks. Every field and event called
+ * `turn` is the index of one tick. Wall-clock speed is the player's business, never the engine's.
  */
 
 export interface Position {
@@ -22,6 +25,7 @@ export interface Tank {
 export type Action =
   | { type: 'move' } // one cell forward in the facing direction
   | { type: 'turn'; dir: 'left' | 'right' }
+  | { type: 'fire' } // launches a projectile forward; only one per tank can be in flight
   | { type: 'wait' };
 
 /** Seeded random number generator. See `src/rng.ts`. */
@@ -32,6 +36,13 @@ export interface Rng {
   int(maxExclusive: number): number;
   /** Derives an independent, deterministic generator from this one's seed and a label. */
   fork(label: string): Rng;
+}
+
+export interface Projectile {
+  id: string;
+  ownerId: string;
+  position: Position;
+  facing: Facing;
 }
 
 export interface Spawn {
@@ -53,7 +64,10 @@ export interface GameState {
   turn: number;
   maxTurns: number;
   map: GameMap;
+  /** Tanks with `hp <= 0` are destroyed: they stay in the list but no longer act or block. */
   tanks: Tank[];
+  projectiles: Projectile[];
+  nextProjectileId: number;
   over: boolean;
 }
 
@@ -64,7 +78,9 @@ export interface BotView {
   width: number;
   height: number;
   self: Tank;
+  /** Tanks still alive, other than `self`. */
   others: Tank[];
+  projectiles: Projectile[];
   walls: Position[];
 }
 
@@ -81,6 +97,11 @@ export type GameEvent =
   | { type: 'TankMoved'; turn: number; tankId: string; from: Position; to: Position }
   | { type: 'TankTurned'; turn: number; tankId: string; from: Facing; to: Facing }
   | { type: 'TankBlocked'; turn: number; tankId: string; reason: BlockReason; target: Position }
+  | { type: 'ProjectileFired'; turn: number; projectileId: string; tankId: string; position: Position; facing: Facing }
+  | { type: 'ProjectileMoved'; turn: number; projectileId: string; from: Position; to: Position }
+  | { type: 'ProjectileExpired'; turn: number; projectileId: string; reason: 'wall' | 'bounds'; target: Position }
+  | { type: 'TankHit'; turn: number; tankId: string; shooterId: string; projectileId: string; hp: number }
+  | { type: 'TankDestroyed'; turn: number; tankId: string }
   | { type: 'BotErrored'; turn: number; tankId: string; message: string }
   | { type: 'TurnEnded'; turn: number }
   | { type: 'GameEnded'; turn: number; winnerId: string | null; reason: GameEndReason };
