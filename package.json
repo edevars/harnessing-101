@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "vite",
-    "play": "vite --open /play.html",
+    "replay": "vite --open /replay.html",
     "build": "tsc --noEmit && vite build",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",

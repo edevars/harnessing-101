@@ -9,7 +9,7 @@ export function tankIdFor(index: number): string {
 }
 
 /** Tank `i` takes `map.spawns[i]`. */
-export function createState(map: GameMap, botNames: string[], maxTurns: number): GameState {
+export function createState(map: GameMap, botNames: string[]): GameState {
   if (botNames.length < MIN_TANKS || botNames.length > MAX_TANKS) {
     throw new Error(`A match needs ${MIN_TANKS} to ${MAX_TANKS} bots, got ${botNames.length}`);
   }
@@ -18,7 +18,6 @@ export function createState(map: GameMap, botNames: string[], maxTurns: number):
   }
   return {
     turn: 0,
-    maxTurns,
     map,
     over: false,
     projectiles: [],

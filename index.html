@@ -8,31 +8,12 @@
       body { margin: 0; background: #0b0f14; color: #f5f7fa; font: 20px/1.4 system-ui, sans-serif;
              display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px; }
       canvas { max-width: 100%; border: 2px solid #3a4452; }
-      .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; }
-      button, select, input[type="file"] { font: inherit; padding: 6px 14px; color: #f5f7fa;
-             background: #1c2430; border: 2px solid #3a4452; border-radius: 6px; cursor: pointer; }
-      button:hover { border-color: #f5f7fa; }
-      input[type="range"] { width: 320px; }
-      #status { min-height: 1.4em; font-weight: 600; }
+      #status { font-weight: 600; }
     </style>
   </head>
   <body>
     <canvas id="arena"></canvas>
-    <div class="controls">
-      <button id="restart" title="Back to start">⏮</button>
-      <button id="prev" title="Previous turn">◀</button>
-      <button id="play">Play</button>
-      <button id="next" title="Next turn">▶</button>
-      <select id="speed" title="Speed">
-        <option value="1">1x</option>
-        <option value="2" selected>2x</option>
-        <option value="4">4x</option>
-        <option value="8">8x</option>
-      </select>
-      <input id="scrub" type="range" min="0" max="0" value="0" />
-      <input id="file" type="file" accept="application/json,.json" />
-    </div>
     <div id="status"></div>
-    <script type="module" src="/src/render/main.ts"></script>
+    <script type="module" src="/src/play/main.ts"></script>
   </body>
 </html>

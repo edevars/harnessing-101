@@ -4,7 +4,7 @@ import { createSession } from './session';
 
 describe('createSession', () => {
   it('applies the human action to the human tank and lets bots act', () => {
-    const session = createSession([hunter, hunter, hunter], 0, 7, 50);
+    const session = createSession([hunter, hunter, hunter], 0, 7);
     const before = session.state.tanks.map((t) => t.position);
     session.play({ type: 'turn', dir: 'right' });
 
@@ -16,7 +16,7 @@ describe('createSession', () => {
 
   it('is deterministic for the same seed and same human inputs', () => {
     const run = () => {
-      const s = createSession([hunter, hunter], 1, 3, 30);
+      const s = createSession([hunter, hunter], 1, 3);
       for (let i = 0; i < 30; i++) s.play(i % 3 === 0 ? { type: 'turn', dir: 'left' } : { type: 'move' });
       return s.state;
     };
@@ -24,17 +24,18 @@ describe('createSession', () => {
   });
 
   it('lets the human shoot, and bots shoot back', () => {
-    const s = createSession([hunter, hunter], 0, 5, 800);
+    const s = createSession([hunter, hunter], 0, 5);
     for (let i = 0; i < 800 && !s.state.over; i++) s.play(i % 2 ? { type: 'fire' } : { type: 'wait' });
     expect(s.state.tanks.some((t) => t.hp < 3)).toBe(true);
   });
 
-  it('ignores input after the game is over', () => {
-    const s = createSession([hunter, hunter], 0, 1, 2);
-    s.play({ type: 'wait' });
-    s.play({ type: 'wait' });
+  it('ends when one tank is left, and then ignores input', () => {
+    const s = createSession([hunter, hunter], 0, 1);
+    for (let i = 0; i < 3000 && !s.state.over; i++) s.play({ type: 'wait' });
     expect(s.state.over).toBe(true);
+    expect(s.state.tanks.filter((t) => t.hp > 0)).toHaveLength(1);
+    const turn = s.state.turn;
     s.play({ type: 'move' });
-    expect(s.state.turn).toBe(2);
+    expect(s.state.turn).toBe(turn);
   });
 });

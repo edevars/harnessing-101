@@ -23,7 +23,6 @@ export function createSession(
   bots: Bot[],
   humanIndex: number,
   seed: number,
-  maxTurns: number,
   map: GameMap = maps[DEFAULT_MAP] as GameMap,
 ): Session {
   const human = bots[humanIndex];
@@ -31,7 +30,7 @@ export function createSession(
 
   const rootRng = createRng(seed);
   const session: Session = {
-    state: createState(map, bots.map((bot) => bot.name), maxTurns),
+    state: createState(map, bots.map((bot) => bot.name)),
     humanId: `tank-${humanIndex}`,
     events: [],
     play(humanAction) {

@@ -60,9 +60,8 @@ export interface GameMap {
 
 /** Full match state, owned by the engine. */
 export interface GameState {
-  /** Number of turns already resolved. */
+  /** Number of ticks already resolved. */
   turn: number;
-  maxTurns: number;
   map: GameMap;
   /** Tanks with `hp <= 0` are destroyed: they stay in the list but no longer act or block. */
   tanks: Tank[];
@@ -74,7 +73,6 @@ export interface GameState {
 /** What a bot is allowed to see. Always a fresh copy: mutating it changes nothing. */
 export interface BotView {
   turn: number;
-  maxTurns: number;
   width: number;
   height: number;
   self: Tank;
@@ -91,7 +89,8 @@ export interface Bot {
 
 export type BlockReason = 'wall' | 'tank' | 'bounds';
 
-export type GameEndReason = 'last-standing' | 'max-turns';
+/** The game has no time limit: it ends only when at most one tank is left. */
+export type GameEndReason = 'last-standing';
 
 export type GameEvent =
   | { type: 'TankMoved'; turn: number; tankId: string; from: Position; to: Position }

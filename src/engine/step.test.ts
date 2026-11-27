@@ -72,11 +72,10 @@ describe('step', () => {
     expect(events[0]).toEqual({ type: 'BotErrored', turn: 0, tankId: 'a', message: 'boom' });
   });
 
-  it('ends the game at max turns, with the draw rule', () => {
-    const state = makeState([makeTank('a', 2, 2), makeTank('b', 6, 6)], makeMap(), 1);
-    const { state: next, events } = step(state, {});
-    expect(next.over).toBe(true);
-    expect(events.at(-1)).toEqual({ type: 'GameEnded', turn: 0, winnerId: null, reason: 'max-turns' });
+  it('never ends the game just because time passes', () => {
+    let state = makeState([makeTank('a', 2, 2), makeTank('b', 6, 6)]);
+    for (let i = 0; i < 500; i++) state = step(state, {}).state;
+    expect(state.over).toBe(false);
   });
 
   it('refuses to step a finished game', () => {

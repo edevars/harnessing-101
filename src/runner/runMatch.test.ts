@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { hunter } from '../../bots/hunter';
 import { wanderer } from '../../bots/wanderer';
 import type { Bot } from '../contract';
 import { runMatch } from './runMatch';
@@ -16,10 +17,15 @@ describe('runMatch', () => {
     expect(b.events).not.toEqual(a.events);
   });
 
-  it('plays until max turns and ends with GameEnded', () => {
+  it('plays until the last tank is standing', () => {
+    const replay = runMatch([hunter, hunter, hunter, hunter], 42, 5000);
+    expect(replay.events.at(-1)).toMatchObject({ type: 'GameEnded', reason: 'last-standing' });
+  });
+
+  it('stops without a winner when the safety limit is reached', () => {
     const replay = runMatch([wanderer, wanderer], 5, 30);
     expect(replay.events.filter((e) => e.type === 'TurnEnded')).toHaveLength(30);
-    expect(replay.events.at(-1)).toMatchObject({ type: 'GameEnded', reason: 'max-turns' });
+    expect(replay.events.some((e) => e.type === 'GameEnded')).toBe(false);
   });
 
   it('survives a bot that throws, and reports BotErrored', () => {
@@ -33,7 +39,7 @@ describe('runMatch', () => {
     const errors = replay.events.filter((e) => e.type === 'BotErrored');
     expect(errors).toHaveLength(10);
     expect(errors[0]).toMatchObject({ tankId: 'tank-0', message: 'kaboom' });
-    expect(replay.events.at(-1)?.type).toBe('GameEnded');
+    expect(replay.events.at(-1)?.type).toBe('TurnEnded');
   });
 
   it('treats an invalid action as a wait and reports BotErrored', () => {

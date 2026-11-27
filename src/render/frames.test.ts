@@ -20,7 +20,7 @@ const replay: Replay = {
     { type: 'TurnEnded', turn: 0 },
     { type: 'TankBlocked', turn: 1, tankId: 'tank-0', reason: 'wall', target: { x: 2, y: 0 } },
     { type: 'TurnEnded', turn: 1 },
-    { type: 'GameEnded', turn: 1, winnerId: null, reason: 'max-turns' },
+    { type: 'GameEnded', turn: 1, winnerId: null, reason: 'last-standing' },
   ],
 };
 
@@ -73,6 +73,6 @@ describe('buildFrames', () => {
 
   it('reports the result only on the last frame', () => {
     expect(frames[1]?.result).toBeNull();
-    expect(frames[2]?.result).toEqual({ winnerId: null, reason: 'max-turns' });
+    expect(frames[2]?.result).toEqual({ winnerId: null, reason: 'last-standing' });
   });
 });

@@ -11,6 +11,6 @@ export function makeMap(options: { width?: number; height?: number; walls?: Posi
   return { width: options.width ?? 10, height: options.height ?? 10, walls: options.walls ?? [], spawns: [] };
 }
 
-export function makeState(tanks: Tank[], map: GameMap = makeMap(), maxTurns = 100): GameState {
-  return { turn: 0, maxTurns, map, tanks, projectiles: [], nextProjectileId: 0, over: false };
+export function makeState(tanks: Tank[], map: GameMap = makeMap()): GameState {
+  return { turn: 0, map, tanks, projectiles: [], nextProjectileId: 0, over: false };
 }

@@ -6,7 +6,6 @@ import { hunter } from './hunter';
 
 const view = (facing: BotView['self']['facing'], enemyX: number, walls: BotView['walls'] = []): BotView => ({
   turn: 0,
-  maxTurns: 10,
   width: 10,
   height: 10,
   walls,

@@ -12,7 +12,6 @@ export function viewFor(state: GameState, tankId: string): BotView {
 
   return {
     turn: state.turn,
-    maxTurns: state.maxTurns,
     width: state.map.width,
     height: state.map.height,
     self: copy(self),

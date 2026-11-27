@@ -5,7 +5,8 @@ import type { Bot, Replay } from '../contract';
 import { DEFAULT_MAP, maps } from '../maps';
 import { runMatch } from './runMatch';
 
-const DEFAULT_MAX_TURNS = 600;
+/** Safety stop for headless runs. A match normally ends long before, when one tank is left. */
+const DEFAULT_TICK_LIMIT = 5000;
 
 function pickBots(names: string[]): Bot[] {
   return names.map((name) => {
@@ -18,8 +19,8 @@ function pickBots(names: string[]): Bot[] {
 function summarize(replay: Replay): string {
   const end = replay.events.find((event) => event.type === 'GameEnded');
   const turns = replay.events.filter((event) => event.type === 'TurnEnded').length;
-  const winner = end?.type === 'GameEnded' && end.winnerId ? end.winnerId : 'draw';
-  return `winner: ${winner}\nturns: ${turns}\nevents: ${replay.events.length}`;
+  const winner = end?.type !== 'GameEnded' ? 'none (tick limit reached)' : (end.winnerId ?? 'draw');
+  return `winner: ${winner}\nticks: ${turns}\nevents: ${replay.events.length}`;
 }
 
 function main(): void {
@@ -27,21 +28,21 @@ function main(): void {
     options: {
       seed: { type: 'string', default: '1' },
       bots: { type: 'string', default: 'hunter,hunter,hunter,hunter' },
-      turns: { type: 'string', default: String(DEFAULT_MAX_TURNS) },
+      'tick-limit': { type: 'string', default: String(DEFAULT_TICK_LIMIT) },
       map: { type: 'string', default: DEFAULT_MAP },
       out: { type: 'string', default: 'replays' },
     },
   });
 
   const seed = Number(values.seed);
-  const maxTurns = Number(values.turns);
+  const tickLimit = Number(values['tick-limit']);
   if (!Number.isInteger(seed)) throw new Error(`--seed must be an integer, got "${values.seed}"`);
-  if (!Number.isInteger(maxTurns) || maxTurns < 1) throw new Error('--turns must be a positive integer');
+  if (!Number.isInteger(tickLimit) || tickLimit < 1) throw new Error('--tick-limit must be a positive integer');
 
   const map = maps[values.map ?? DEFAULT_MAP];
   if (!map) throw new Error(`Unknown map "${values.map}". Available: ${Object.keys(maps).join(', ')}`);
 
-  const replay = runMatch(pickBots((values.bots ?? '').split(',')), seed, maxTurns, map);
+  const replay = runMatch(pickBots((values.bots ?? '').split(',')), seed, tickLimit, map);
 
   mkdirSync(values.out ?? 'replays', { recursive: true });
   const file = `${values.out}/${seed}.json`;

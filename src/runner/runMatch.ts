@@ -32,18 +32,21 @@ function defaultMap(): GameMap {
  * Plays a full match. Same bots + same seed = same replay.
  * Each bot gets its own generator, forked from the seed by tank id, so one bot
  * drawing more numbers never changes what another bot sees.
+ *
+ * The game itself has no time limit (the last tank standing wins). `tickLimit` only
+ * protects headless runs from bots that never finish: if it is reached, the replay
+ * simply stops, with no `GameEnded` event.
  */
-export function runMatch(bots: Bot[], seed: number, maxTurns: number, map: GameMap = defaultMap()): Replay {
+export function runMatch(bots: Bot[], seed: number, tickLimit: number, map: GameMap = defaultMap()): Replay {
   let state = createState(
     map,
     bots.map((bot) => bot.name),
-    maxTurns,
   );
   const rootRng = createRng(seed);
   const rngs = state.tanks.map((tank) => rootRng.fork(`bot:${tank.id}`));
   const events: GameEvent[] = [];
 
-  while (!state.over) {
+  while (!state.over && state.turn < tickLimit) {
     const actions: Record<string, Action> = {};
     const errors: Record<string, string> = {};
 

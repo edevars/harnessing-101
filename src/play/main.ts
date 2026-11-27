@@ -8,7 +8,7 @@ import { createSession, type Session } from './session';
 
 /**
  * Real-time play: the engine ticks every TICK_MS and reads whatever you are pressing at that moment.
- * Query string: ?bots=hunter,hunter,hunter,hunter&you=0&seed=1&turns=2000&map=arena-30
+ * Query string: ?bots=hunter,hunter,hunter,hunter&you=0&seed=1&map=arena-30
  */
 
 const TICK_MS = 220;
@@ -32,7 +32,6 @@ const params = new URLSearchParams(location.search);
 const names = (params.get('bots') ?? 'hunter,hunter,hunter,hunter').split(',');
 const youIndex = Number(params.get('you') ?? 0);
 const seed = Number(params.get('seed') ?? Date.now() % 100000);
-const maxTurns = Number(params.get('turns') ?? 3000);
 const map = maps[params.get('map') ?? DEFAULT_MAP];
 if (!map) throw new Error(`Unknown map. Available: ${Object.keys(maps).join(', ')}`);
 
@@ -48,7 +47,7 @@ const status = document.getElementById('status') as HTMLDivElement;
 const ctx = canvas.getContext('2d');
 if (!ctx) throw new Error('Canvas 2D is not available');
 
-let session: Session = createSession(lineup, youIndex, seed, maxTurns, map);
+let session: Session = createSession(lineup, youIndex, seed, map);
 const size = canvasSize(session.state.map);
 canvas.width = size.width;
 canvas.height = size.height;
@@ -95,7 +94,7 @@ function show(): void {
   const hint = '↑/W move · ←/→ (A/D) turn · Space fire · R restart';
   let message = hint;
   if (me && me.hp <= 0) message = 'You were destroyed — press R to restart';
-  else if (session.state.over) message = 'You win! Press R to restart';
+  else if (session.state.over) message = 'Last one standing — you win! Press R to restart';
   status.innerHTML = `<span style="color:${color}">■</span> You: ${'♥'.repeat(Math.max(me?.hp ?? 0, 0))} · ${message}`;
 }
 
@@ -105,7 +104,7 @@ function finished(): boolean {
 }
 
 function restart(): void {
-  session = createSession(lineup, youIndex, seed, maxTurns, map);
+  session = createSession(lineup, youIndex, seed, map);
   previous = undefined;
   taps.length = 0;
   show();

@@ -125,7 +125,7 @@ export function step(
   const tanks = moved.map((tank) => ({ ...tank, hp: hp.get(tank.id) ?? tank.hp }));
   events.push({ type: 'TurnEnded', turn });
 
-  const outcome = checkEnd(tanks, turn + 1, state.maxTurns);
+  const outcome = checkEnd(tanks);
   if (outcome) events.push({ type: 'GameEnded', turn, ...outcome });
 
   return {
