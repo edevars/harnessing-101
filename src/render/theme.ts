@@ -1,42 +1,41 @@
-/** Everything visual lives here: palette, sizes and styles. Tuned for projectors. */
+/** Everything visual lives here: palette, sizes, camera and effects. Tuned for projectors. */
 
 export const theme = {
-  cellSize: 28,
-
   colors: {
     background: '#0b0f14',
     floor: '#161d27',
-    grid: '#232d3a',
+    grid: '#2a3544',
     wall: '#9aa5b4',
-    wallEdge: '#e4e9f0',
     text: '#f5f7fa',
-    blocked: '#ffffff',
     /** One distinct, high-contrast color per tank, by spawn order. */
     tanks: ['#ff4d4d', '#4da6ff', '#ffd93d', '#5cff7a'],
+    explosion: '#ff9a3d',
+    hit: '#ffffff',
   },
 
-  tank: {
-    /** Body size as a fraction of the cell. */
-    bodyScale: 0.72,
-    /** Barrel length and width as fractions of the cell. */
-    barrelLength: 0.46,
-    barrelWidth: 0.2,
-    outline: '#0b0f14',
-    outlineWidth: 3,
+  /** Sizes in world units; one grid cell is 1 x 1. */
+  wallHeight: 0.8,
+  tank: { bodySize: 0.8, bodyHeight: 0.35, turretSize: 0.42, turretHeight: 0.25, barrelLength: 0.55, barrelRadius: 0.07 },
+  projectile: { radius: 0.15, height: 0.55 },
+
+  /** Third-person camera that follows the player's tank. */
+  camera: {
+    fov: 55,
+    /** How far behind the tank, how high above the floor, and how far ahead it looks. */
+    distance: 4.6,
+    height: 4.4,
+    lookAhead: 3,
+    /** Higher is snappier. */
+    smoothing: 7,
+    /** Where the camera goes once the player's tank is destroyed. */
+    overviewHeight: 30,
   },
 
-  projectile: { radius: 0.17, outline: '#0b0f14', outlineWidth: 2 },
-
-  hitRing: { color: '#ffffff', radius: 0.55, width: 4 },
-
-  blockedMark: { size: 0.22, width: 4 },
-
-  hud: { font: 'bold 18px system-ui, sans-serif', height: 40, pipRadius: 5 },
-
-  banner: { font: 'bold 40px system-ui, sans-serif', background: 'rgba(11, 15, 20, 0.82)' },
-
-  /** Base time per tick when playing a replay at 1x speed. */
-  turnDurationMs: 220,
+  effects: {
+    hitFlashMs: 260,
+    explosionMs: 650,
+    explosionSize: 2.2,
+  },
 } as const;
 
 export type Theme = typeof theme;

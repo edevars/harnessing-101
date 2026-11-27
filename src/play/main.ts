@@ -1,7 +1,7 @@
 import { bots as registry } from '../../bots';
 import { DEFAULT_MAP, maps } from '../maps';
 import type { Action, Bot } from '../contract';
-import { canvasSize, drawFrame } from '../render/draw';
+import { createArena3D } from '../render/draw3d';
 import type { Frame } from '../render/frame';
 import { tankColor } from '../render/theme';
 import { createSession, type Session } from './session';
@@ -44,13 +44,11 @@ const lineup: Bot[] = names.map((name, index) => {
 
 const canvas = document.getElementById('arena') as HTMLCanvasElement;
 const status = document.getElementById('status') as HTMLDivElement;
-const ctx = canvas.getContext('2d');
-if (!ctx) throw new Error('Canvas 2D is not available');
+const hud = document.getElementById('hud') as HTMLDivElement;
+const banner = document.getElementById('banner') as HTMLDivElement;
 
 let session: Session = createSession(lineup, youIndex, seed, map);
-const size = canvasSize(session.state.map);
-canvas.width = size.width;
-canvas.height = size.height;
+const arena = createArena3D(canvas, session.state.map, youIndex);
 
 const held: string[] = []; // in press order
 const taps: Action[] = [];
@@ -84,18 +82,28 @@ let lastTickAt = performance.now();
 /** Draws the current state, sliding from the previous tick so motion looks smooth. */
 function paint(): void {
   const t = Math.min((performance.now() - lastTickAt) / TICK_MS, 1);
-  drawFrame(ctx as CanvasRenderingContext2D, session.state.map, frameOf(session), previous, t);
+  arena.render(frameOf(session), previous, t);
 }
 
 function show(): void {
   paint();
   const me = session.state.tanks[youIndex];
-  const color = tankColor(youIndex);
-  const hint = '↑/W move · ←/→ (A/D) turn · Space fire · R restart';
-  let message = hint;
-  if (me && me.hp <= 0) message = 'You were destroyed — press R to restart';
-  else if (session.state.over) message = 'Last one standing — you win! Press R to restart';
-  status.innerHTML = `<span style="color:${color}">■</span> You: ${'♥'.repeat(Math.max(me?.hp ?? 0, 0))} · ${message}`;
+
+  hud.innerHTML = session.state.tanks
+    .map((tank, index) => {
+      const name = index === youIndex ? 'You' : `${tank.botName} ${index + 1}`;
+      const life = tank.hp > 0 ? '♥'.repeat(tank.hp) : '☠';
+      return `<div class="${tank.hp > 0 ? '' : 'dead'}"><span style="color:${tankColor(index)}">■</span> ${name} ${life}</div>`;
+    })
+    .join('');
+
+  const youDied = (me?.hp ?? 0) <= 0;
+  banner.hidden = !(youDied || session.state.over);
+  banner.innerHTML = youDied
+    ? 'You were destroyed<small>Press R to play again</small>'
+    : 'Last one standing — you win!<small>Press R to play again</small>';
+
+  status.textContent = '↑/W move · ←/→ (A/D) turn · Space fire · R restart';
 }
 
 function finished(): boolean {
